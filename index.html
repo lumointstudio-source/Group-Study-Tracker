@@ -1,0 +1,798 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>StudyTrack</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@600;700;800&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+:root{
+  --bg:#04101f;--s1:#0a1e38;--s2:#0f2850;--s3:#163368;
+  --b1:#1d4ed8;--b2:#3b82f6;--b3:#60a5fa;--b4:#bfdbfe;
+  --text:#ddeeff;--muted:#5b7fa6;--border:#1a3255;
+  --success:#34d399;--warn:#fbbf24;--danger:#f87171;
+  --font-h:'Syne',sans-serif;--font-b:'DM Sans',sans-serif;
+}
+body{font-family:var(--font-b);background:var(--bg);color:var(--text);min-height:100vh;padding-bottom:30px;
+  background-image:radial-gradient(ellipse at 15% 0%,rgba(29,78,216,.15) 0%,transparent 55%),
+  radial-gradient(ellipse at 85% 100%,rgba(96,165,250,.07) 0%,transparent 55%);}
+.hidden{display:none!important;}
+
+/* LOADING */
+#loading{position:fixed;inset:0;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:999;gap:14px;}
+.spin{width:38px;height:38px;border:3px solid var(--border);border-top-color:var(--b2);border-radius:50%;animation:spin .8s linear infinite;}
+@keyframes spin{to{transform:rotate(360deg);}}
+
+/* AUTH */
+#auth{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100vh;padding:24px 20px;}
+.auth-logo{font-family:var(--font-h);font-size:34px;font-weight:800;background:linear-gradient(135deg,#60a5fa,#1d4ed8);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;margin-bottom:4px;}
+.auth-sub{color:var(--muted);font-size:13px;margin-bottom:28px;text-align:center;}
+.auth-box{width:100%;max-width:360px;background:var(--s1);border:1px solid var(--border);border-radius:20px;padding:26px 22px;}
+.auth-tabs{display:flex;background:var(--bg);border-radius:10px;padding:4px;margin-bottom:22px;gap:4px;}
+.auth-tab{flex:1;padding:9px;border-radius:7px;border:none;background:transparent;color:var(--muted);font-family:var(--font-b);font-size:13px;font-weight:600;cursor:pointer;transition:all .2s;}
+.auth-tab.active{background:var(--b1);color:#fff;}
+.field{margin-bottom:12px;}
+.field label{display:block;font-size:10px;color:var(--muted);letter-spacing:1px;text-transform:uppercase;margin-bottom:4px;}
+.field input,.field select{width:100%;background:var(--s2);border:1px solid var(--border);border-radius:10px;padding:11px 13px;color:var(--text);font-family:var(--font-b);font-size:14px;outline:none;transition:border-color .2s;}
+.field input:focus,.field select:focus{border-color:var(--b2);}
+.field select option{background:var(--s1);}
+.auth-err{color:var(--danger);font-size:12px;margin-bottom:10px;display:none;padding:8px 12px;background:rgba(248,113,113,.08);border-radius:8px;border:1px solid rgba(248,113,113,.2);}
+.btn-full{width:100%;padding:14px;border:none;border-radius:12px;background:linear-gradient(135deg,#1d4ed8,#3b82f6);color:#fff;font-family:var(--font-b);font-size:14px;font-weight:700;cursor:pointer;box-shadow:0 4px 18px rgba(29,78,216,.35);transition:all .2s;}
+.btn-full:active{transform:scale(.98);}
+.auth-hint{text-align:center;font-size:12px;color:var(--muted);margin-top:12px;}
+
+/* APP */
+#app{display:flex;flex-direction:column;min-height:100vh;}
+.top-bar{display:flex;align-items:center;justify-content:space-between;padding:14px 18px 12px;position:sticky;top:0;background:rgba(4,16,31,.9);backdrop-filter:blur(14px);z-index:50;border-bottom:1px solid var(--border);}
+.top-logo{font-family:var(--font-h);font-size:18px;font-weight:800;background:linear-gradient(135deg,#60a5fa,#2563eb);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;}
+.top-user{display:flex;align-items:center;gap:8px;}
+.avatar{width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-family:var(--font-h);font-size:13px;font-weight:700;color:#fff;flex-shrink:0;}
+.top-name{font-size:13px;font-weight:600;color:var(--b4);}
+.logout-btn{background:none;border:none;color:var(--muted);font-size:11px;cursor:pointer;padding:4px 8px;border-radius:6px;transition:color .2s;font-family:var(--font-b);}
+.logout-btn:hover{color:var(--danger);}
+
+/* COUNTDOWN */
+.countdown-strip{background:linear-gradient(90deg,var(--s2),var(--s3));padding:13px 16px;display:flex;border-bottom:1px solid var(--border);}
+.cd-seg{flex:1;text-align:center;position:relative;}
+.cd-seg+.cd-seg::before{content:'';position:absolute;left:0;top:10%;height:80%;width:1px;background:var(--border);}
+.cd-n{font-family:var(--font-h);font-size:26px;font-weight:800;line-height:1;background:linear-gradient(135deg,#93c5fd,#2563eb);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;}
+.cd-l{font-size:9px;color:var(--muted);letter-spacing:1.5px;text-transform:uppercase;margin-top:3px;}
+
+/* TABS */
+.tab-bar{display:flex;background:var(--bg);border-bottom:1px solid var(--border);position:sticky;top:57px;z-index:40;overflow-x:auto;}
+.tab-bar::-webkit-scrollbar{display:none;}
+.tab-btn{flex:1;min-width:80px;padding:13px 8px;border:none;background:transparent;color:var(--muted);font-family:var(--font-b);font-size:12px;font-weight:600;cursor:pointer;border-bottom:2px solid transparent;transition:all .2s;white-space:nowrap;}
+.tab-btn.active{color:var(--b3);border-bottom-color:var(--b2);}
+
+/* PAGE */
+.page{padding:14px 14px 60px;max-width:480px;margin:0 auto;width:100%;}
+
+/* CARDS */
+.card{background:var(--s1);border:1px solid var(--border);border-radius:16px;padding:18px;margin-bottom:12px;}
+.card-lbl{font-size:10px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--muted);margin-bottom:14px;}
+
+/* Progress */
+.prog-row{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:9px;}
+.prog-time{font-family:var(--font-h);font-size:30px;font-weight:800;}
+.bar{background:var(--s2);border-radius:99px;height:12px;overflow:hidden;}
+.bar-fill{height:100%;border-radius:99px;width:0%;background:linear-gradient(90deg,#1d4ed8,#3b82f6,#60a5fa);box-shadow:0 0 12px rgba(59,130,246,.5);transition:width .6s cubic-bezier(.4,0,.2,1);}
+.bar-sub{font-size:11px;color:var(--b3);text-align:right;margin-top:4px;}
+
+/* Timer */
+.timer-dig{font-family:var(--font-h);font-size:52px;font-weight:800;text-align:center;padding:12px 0 8px;letter-spacing:-1px;transition:color .3s;}
+.timer-dig.on{color:var(--b3);}
+.timer-st{text-align:center;font-size:12px;color:var(--muted);margin-bottom:14px;}
+.btn-main{width:100%;padding:15px;border:none;border-radius:12px;background:linear-gradient(135deg,#1d4ed8,#3b82f6);color:#fff;font-family:var(--font-b);font-size:14px;font-weight:700;cursor:pointer;box-shadow:0 4px 18px rgba(29,78,216,.35);transition:all .2s;}
+.btn-main:active{transform:scale(.98);}
+.btn-main.dim{background:linear-gradient(135deg,#162d54,#1d4ed8);}
+.btn-row{display:flex;gap:8px;margin-top:8px;}
+.btn-s{flex:1;padding:11px;background:var(--s2);border:1px solid var(--border);border-radius:10px;color:var(--text);font-family:var(--font-b);font-size:13px;font-weight:600;cursor:pointer;transition:all .15s;}
+.btn-s:hover{background:var(--s3);}
+.btn-s.g{color:var(--success);border-color:rgba(52,211,153,.25);}
+.btn-s.r{color:var(--danger);border-color:rgba(248,113,113,.25);}
+
+/* Quick Add */
+.qa{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;}
+.qa-b{padding:12px 6px;background:var(--s2);border:1px solid var(--border);border-radius:10px;color:var(--b3);font-family:var(--font-b);font-size:13px;font-weight:700;cursor:pointer;text-align:center;transition:all .15s;}
+.qa-b:hover{background:var(--s3);border-color:var(--b2);transform:scale(1.04);}
+.qa-b:active{transform:scale(.96);}
+.divider{height:1px;background:var(--border);margin:14px 0;}
+
+/* Inputs */
+.man{display:flex;gap:8px;align-items:flex-end;}
+.ig{flex:1;}
+.ig label{display:block;font-size:10px;color:var(--muted);letter-spacing:1px;text-transform:uppercase;margin-bottom:4px;}
+.ig input,.ig select{width:100%;background:var(--s2);border:1px solid var(--border);border-radius:9px;padding:10px;color:var(--text);font-family:var(--font-b);font-size:13px;outline:none;transition:border-color .2s;}
+.ig input:focus,.ig select:focus{border-color:var(--b2);}
+.ig select option{background:var(--s1);}
+
+/* Stats */
+.stats-g{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:12px;}
+.stat-c{background:var(--s1);border:1px solid var(--border);border-radius:14px;padding:14px 8px;text-align:center;}
+.stat-n{font-family:var(--font-h);font-size:26px;font-weight:800;color:var(--b3);}
+.stat-l{font-size:10px;color:var(--muted);letter-spacing:1px;text-transform:uppercase;margin-top:3px;}
+
+/* Calendar */
+.cal-hd{display:grid;grid-template-columns:repeat(7,1fr);margin-bottom:5px;}
+.cal-hd span{text-align:center;font-size:9px;color:var(--muted);letter-spacing:1px;}
+.cal-g{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;}
+.cc{aspect-ratio:1;border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:600;}
+.cc.e{background:transparent;}
+.cc.f{background:rgba(255,255,255,.02);color:rgba(255,255,255,.12);}
+.cc.x{background:rgba(248,113,113,.08);color:rgba(248,113,113,.4);}
+.cc.p{background:rgba(59,130,246,.18);color:var(--b3);}
+.cc.d{background:linear-gradient(135deg,#1d4ed8,#3b82f6);color:#fff;}
+.cc.t{box-shadow:0 0 0 2px var(--b3);}
+.leg{display:flex;gap:12px;flex-wrap:wrap;margin-top:12px;}
+.leg-i{display:flex;align-items:center;gap:5px;font-size:11px;color:var(--muted);}
+.leg-d{width:10px;height:10px;border-radius:3px;}
+
+/* ── NOTIFICATIONS ── */
+.notif-status{display:flex;align-items:center;gap:10px;padding:12px 14px;border-radius:12px;margin-bottom:16px;font-size:13px;font-weight:600;}
+.notif-status.granted{background:rgba(52,211,153,.08);border:1px solid rgba(52,211,153,.2);color:var(--success);}
+.notif-status.denied{background:rgba(248,113,113,.08);border:1px solid rgba(248,113,113,.2);color:var(--danger);}
+.notif-status.default{background:rgba(59,130,246,.08);border:1px solid rgba(59,130,246,.2);color:var(--b3);}
+.notif-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0;}
+.notif-dot.on{background:var(--success);box-shadow:0 0 6px var(--success);}
+.notif-dot.off{background:var(--danger);}
+.notif-dot.pending{background:var(--b3);}
+
+.reminder-list{display:flex;flex-direction:column;gap:8px;margin-bottom:14px;}
+.reminder-item{display:flex;align-items:center;justify-content:space-between;background:var(--s2);border:1px solid var(--border);border-radius:11px;padding:12px 14px;}
+.reminder-time{font-family:var(--font-h);font-size:18px;font-weight:700;color:var(--b3);}
+.reminder-label{font-size:11px;color:var(--muted);margin-top:1px;}
+.reminder-del{background:none;border:none;color:var(--muted);font-size:16px;cursor:pointer;padding:4px;transition:color .2s;}
+.reminder-del:hover{color:var(--danger);}
+.reminder-toggle{position:relative;width:38px;height:22px;flex-shrink:0;}
+.reminder-toggle input{opacity:0;width:0;height:0;}
+.rtoggle{position:absolute;inset:0;background:var(--border);border-radius:99px;cursor:pointer;transition:background .2s;}
+.rtoggle::before{content:'';position:absolute;width:16px;height:16px;border-radius:50%;background:#fff;top:3px;left:3px;transition:transform .2s;}
+.reminder-toggle input:checked+.rtoggle{background:var(--b2);}
+.reminder-toggle input:checked+.rtoggle::before{transform:translateX(16px);}
+
+.add-reminder{display:flex;gap:8px;align-items:flex-end;}
+.perm-btn{width:100%;padding:13px;border:none;border-radius:11px;background:linear-gradient(135deg,#1d4ed8,#3b82f6);color:#fff;font-family:var(--font-b);font-size:14px;font-weight:700;cursor:pointer;transition:all .2s;}
+.perm-btn:active{transform:scale(.98);}
+.perm-hint{font-size:11px;color:var(--muted);line-height:1.6;margin-top:10px;padding:10px 12px;background:rgba(255,255,255,.02);border-radius:8px;border-left:3px solid var(--b1);}
+
+/* DASHBOARD */
+.member-card{background:var(--s1);border:1px solid var(--border);border-radius:14px;padding:14px 16px;margin-bottom:10px;display:flex;align-items:center;gap:12px;transition:border-color .2s;}
+.member-card:hover{border-color:var(--b2);}
+.rank{font-family:var(--font-h);font-size:20px;font-weight:800;color:var(--muted);width:26px;text-align:center;flex-shrink:0;}
+.rank.r1{color:#fbbf24;}.rank.r2{color:#94a3b8;}.rank.r3{color:#b45309;}
+.m-av{width:36px;height:36px;border-radius:50%;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-family:var(--font-h);font-size:13px;font-weight:700;color:#fff;}
+.m-info{flex:1;min-width:0;}
+.m-name{font-size:14px;font-weight:600;margin-bottom:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.m-meta{font-size:11px;color:var(--muted);}
+.m-right{text-align:right;flex-shrink:0;}
+.m-today{font-family:var(--font-h);font-size:18px;font-weight:800;color:var(--b3);}
+.m-tl{font-size:10px;color:var(--muted);}
+.m-bar{height:4px;background:var(--s2);border-radius:99px;overflow:hidden;margin-top:5px;}
+.m-bar-f{height:100%;background:linear-gradient(90deg,#1d4ed8,#60a5fa);border-radius:99px;transition:width .5s ease;}
+.refresh-btn{display:flex;align-items:center;gap:6px;background:var(--s2);border:1px solid var(--border);border-radius:10px;padding:9px 14px;color:var(--b3);font-family:var(--font-b);font-size:12px;font-weight:600;cursor:pointer;transition:all .15s;margin-bottom:12px;}
+
+/* TOAST */
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%) translateY(100px);background:linear-gradient(135deg,#1d4ed8,#3b82f6);color:#fff;padding:11px 22px;border-radius:50px;font-size:13px;font-weight:600;box-shadow:0 8px 30px rgba(29,78,216,.4);transition:transform .35s cubic-bezier(.34,1.56,.64,1);z-index:999;white-space:nowrap;}
+.toast.show{transform:translateX(-50%) translateY(0);}
+
+@keyframes fadeUp{from{opacity:0;transform:translateY(14px);}to{opacity:1;transform:translateY(0);}}
+.fadein{animation:fadeUp .3s ease both;}
+</style>
+</head>
+<body>
+
+<!-- LOADING -->
+<div id="loading">
+  <div class="spin"></div>
+  <p style="color:var(--b3);font-family:var(--font-h);font-size:18px;margin-top:6px">StudyTrack</p>
+</div>
+
+<!-- AUTH -->
+<div id="auth" class="hidden">
+  <div class="auth-logo">StudyTrack</div>
+  <div class="auth-sub">120-Day Challenge · Study Together, Win Together</div>
+  <div class="auth-box">
+    <div class="auth-tabs">
+      <button class="auth-tab active" onclick="switchTab_auth('login')">Login</button>
+      <button class="auth-tab" onclick="switchTab_auth('signup')">Sign Up</button>
+    </div>
+    <div id="authErr" class="auth-err"></div>
+    <div id="loginForm">
+      <div class="field"><label>Username</label><input id="li-u" type="text" placeholder="Your username" autocomplete="username"></div>
+      <div class="field"><label>Password</label><input id="li-p" type="password" placeholder="Password" autocomplete="current-password"></div>
+      <button class="btn-full" onclick="doLogin()">Login →</button>
+    </div>
+    <div id="signupForm" class="hidden">
+      <div class="field"><label>Username</label><input id="su-u" type="text" placeholder="Choose a username"></div>
+      <div class="field"><label>Password</label><input id="su-p" type="password" placeholder="Create password"></div>
+      <div class="field"><label>Confirm Password</label><input id="su-p2" type="password" placeholder="Repeat password"></div>
+      <div class="field"><label>Group Name <span style="color:var(--muted);font-size:9px">(share with study group)</span></label>
+        <input id="su-g" type="text" placeholder="e.g. NursingClass2026" value="StudyGroup"></div>
+      <button class="btn-full" onclick="doSignup()">Create Account →</button>
+    </div>
+    <div class="auth-hint">Data shared with your study group 📚</div>
+  </div>
+</div>
+
+<!-- APP -->
+<div id="app" class="hidden">
+  <div class="top-bar">
+    <div class="top-logo">StudyTrack</div>
+    <div class="top-user">
+      <div class="avatar" id="topAv"></div>
+      <span class="top-name" id="topName"></span>
+      <button class="logout-btn" onclick="logout()">Logout</button>
+    </div>
+  </div>
+
+  <div class="countdown-strip">
+    <div class="cd-seg"><div class="cd-n" id="cdD">--</div><div class="cd-l">Days</div></div>
+    <div class="cd-seg"><div class="cd-n" id="cdH">--</div><div class="cd-l">Hours</div></div>
+    <div class="cd-seg"><div class="cd-n" id="cdM">--</div><div class="cd-l">Mins</div></div>
+    <div class="cd-seg"><div class="cd-n" id="cdS">--</div><div class="cd-l">Secs</div></div>
+  </div>
+
+  <div class="tab-bar">
+    <button class="tab-btn active" id="tb-my" onclick="switchTab_app('my')">📖 My Study</button>
+    <button class="tab-btn" id="tb-dash" onclick="switchTab_app('dash')">🏆 Group</button>
+    <button class="tab-btn" id="tb-notif" onclick="switchTab_app('notif')">🔔 Reminders</button>
+  </div>
+
+  <!-- MY STUDY -->
+  <div id="page-my" class="page fadein">
+    <div class="card">
+      <div class="card-lbl">Today's Progress</div>
+      <div class="prog-row">
+        <div class="prog-time" id="todayDisp">0h 0m</div>
+        <div style="font-size:13px;color:var(--muted)">of 3h goal</div>
+      </div>
+      <div class="bar"><div class="bar-fill" id="barFill"></div></div>
+      <div class="bar-sub" id="barPct">0% complete</div>
+    </div>
+
+    <div class="card">
+      <div class="card-lbl">Live Timer</div>
+      <div class="timer-dig" id="timerDig">0:00:00</div>
+      <div class="timer-st" id="timerSt">Tap Start to begin your session</div>
+      <button class="btn-main" id="startBtn" onclick="toggleTimer()">▶&nbsp; Start Session</button>
+      <div class="btn-row">
+        <button class="btn-s r" onclick="resetTimer()">↺ Reset</button>
+        <button class="btn-s g" onclick="saveSession()">✓ Save</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-lbl">Quick Add</div>
+      <div class="qa">
+        <button class="qa-b" onclick="quickAdd(30)">+30m</button>
+        <button class="qa-b" onclick="quickAdd(60)">+1hr</button>
+        <button class="qa-b" onclick="quickAdd(90)">+1.5hr</button>
+        <button class="qa-b" onclick="quickAdd(180)">+3hr</button>
+      </div>
+      <div class="divider"></div>
+      <div class="card-lbl" style="margin-bottom:10px">Manual Log</div>
+      <div class="man">
+        <div class="ig"><label>Date</label><input type="date" id="logD"></div>
+        <div class="ig" style="max-width:60px"><label>Hrs</label><input type="number" id="logH" min="0" max="12" placeholder="0"></div>
+        <div class="ig" style="max-width:60px"><label>Mins</label><input type="number" id="logM" min="0" max="59" placeholder="0"></div>
+        <button class="btn-s g" style="align-self:flex-end;padding:10px 12px" onclick="manualLog()">Add</button>
+      </div>
+    </div>
+
+    <div class="stats-g">
+      <div class="stat-c"><div class="stat-n" id="sStr">0</div><div class="stat-l">🔥 Streak</div></div>
+      <div class="stat-c"><div class="stat-n" id="sGoal">0</div><div class="stat-l">✅ Goals</div></div>
+      <div class="stat-c"><div class="stat-n" id="sTot">0h</div><div class="stat-l">📚 Total</div></div>
+    </div>
+
+    <div class="card">
+      <div class="card-lbl" id="calTitle">This Month</div>
+      <div class="cal-hd"><span>Su</span><span>Mo</span><span>Tu</span><span>We</span><span>Th</span><span>Fr</span><span>Sa</span></div>
+      <div class="cal-g" id="calGrid"></div>
+      <div class="leg">
+        <div class="leg-i"><div class="leg-d" style="background:linear-gradient(135deg,#1d4ed8,#3b82f6)"></div>Done</div>
+        <div class="leg-i"><div class="leg-d" style="background:rgba(59,130,246,.25)"></div>Partial</div>
+        <div class="leg-i"><div class="leg-d" style="background:rgba(248,113,113,.12)"></div>Missed</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- GROUP DASHBOARD -->
+  <div id="page-dash" class="page hidden fadein">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+      <div>
+        <div style="font-family:var(--font-h);font-size:20px;font-weight:800">Leaderboard</div>
+        <div style="font-size:12px;color:var(--muted)" id="groupLabel">Loading...</div>
+      </div>
+      <button class="refresh-btn" onclick="loadDashboard()">⟳ Refresh</button>
+    </div>
+    <div id="dashList"></div>
+  </div>
+
+  <!-- REMINDERS PAGE -->
+  <div id="page-notif" class="page hidden fadein">
+
+    <!-- Permission status -->
+    <div class="card">
+      <div class="card-lbl">Notification Permission</div>
+      <div id="notifStatus" class="notif-status default">
+        <div class="notif-dot pending" id="notifDot"></div>
+        <span id="notifStatusTxt">Tap below to enable notifications</span>
+      </div>
+      <button class="perm-btn" id="permBtn" onclick="requestPermission()">🔔 Enable Notifications</button>
+      <div class="perm-hint">
+        ⚠️ <strong>Keep this page open</strong> for reminders to fire. For alarms that work even when the app is closed, use the "Add to Home Screen" tip and keep the app running in the background.
+      </div>
+    </div>
+
+    <!-- Existing reminders -->
+    <div class="card">
+      <div class="card-lbl">Your Daily Reminders</div>
+      <div id="reminderList">
+        <div style="text-align:center;padding:16px;color:var(--muted);font-size:13px">No reminders set yet</div>
+      </div>
+
+      <div class="divider"></div>
+      <div class="card-lbl" style="margin-bottom:10px">Add New Reminder</div>
+      <div class="add-reminder">
+        <div class="ig">
+          <label>Time</label>
+          <input type="time" id="newReminderTime" value="09:00">
+        </div>
+        <div class="ig">
+          <label>Label</label>
+          <input type="text" id="newReminderLabel" placeholder="Study time!" maxlength="40">
+        </div>
+        <button class="btn-s g" style="align-self:flex-end;padding:10px 12px;white-space:nowrap" onclick="addReminder()">+ Add</button>
+      </div>
+    </div>
+
+    <!-- Motivational messages -->
+    <div class="card">
+      <div class="card-lbl">Reminder Message Style</div>
+      <div class="ig" style="margin-bottom:0">
+        <label>Tone</label>
+        <select id="msgTone" onchange="saveMsgTone()">
+          <option value="motivational">Motivational 💪</option>
+          <option value="firm">Firm & Direct 📌</option>
+          <option value="gentle">Gentle Nudge 🌙</option>
+        </select>
+      </div>
+      <div id="msgPreview" style="margin-top:10px;font-size:12px;color:var(--muted);padding:10px 12px;background:var(--s2);border-radius:8px;line-height:1.6;font-style:italic;"></div>
+    </div>
+
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ─── STORAGE ───
+const Store = {
+  async get(key, shared=false) {
+    if (window.storage) {
+      try { const r = await window.storage.get(key, shared); return r ? JSON.parse(r.value) : null; } catch(e) { return null; }
+    }
+    try { return JSON.parse(localStorage.getItem((shared?'sh_':'ls_')+key)); } catch(e) { return null; }
+  },
+  async set(key, val, shared=false) {
+    const str = JSON.stringify(val);
+    if (window.storage) { try { await window.storage.set(key, str, shared); } catch(e) {} }
+    localStorage.setItem((shared?'sh_':'ls_')+key, str);
+  }
+};
+
+// ─── CONSTS ───
+const GOAL = 180;
+const pad = n => String(n).padStart(2,'0');
+const todayKey = () => { const d=new Date(); return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`; };
+const getInitials = s => s.slice(0,2).toUpperCase();
+const colors = ['#1d4ed8','#2563eb','#0ea5e9','#0284c7','#0369a1','#1e40af','#1e3a8a'];
+const getColor = name => colors[name.charCodeAt(0)%colors.length];
+
+const MESSAGES = {
+  motivational: [
+    "Time to study! 📚 You're building something great — don't stop now!",
+    "Your reminder is here! Champions study every day. Today counts! 💪",
+    "3 hours today = one step closer to passing. Let's go! 🔥",
+    "It's study time! Every session brings you closer to the finish line. 🏁"
+  ],
+  firm: [
+    "Study reminder: You have a goal. Open your books. Now.",
+    "Reminder: 3 hours of study required today. No skipping.",
+    "Your study session is due. Get it done.",
+    "Daily study reminder. This is not optional. 📌"
+  ],
+  gentle: [
+    "Hey 🌙 Just a gentle nudge — it's a good time to study.",
+    "Hi there 😊 Your 3-hour goal is waiting. Whenever you're ready.",
+    "Friendly reminder: a little reading goes a long way. You've got this.",
+    "No pressure, but your books miss you 📖 Ready when you are."
+  ]
+};
+
+// ─── STATE ───
+let currentUser = null;
+let timerOn=false, timerSec=0, timerInt=null, cdInt=null, notifInt=null;
+let challengeEnd = null;
+let userReminders = []; // [{id, time, label, enabled}]
+let msgTone = 'motivational';
+
+// ─── INIT ───
+async function init() {
+  const saved = localStorage.getItem('st_user');
+  if (saved) { currentUser=saved; await startApp(); }
+  else { show('loading',false); show('auth'); }
+}
+
+function show(id,v=true){
+  const el=document.getElementById(id);
+  if(v) el.classList.remove('hidden'); else el.classList.add('hidden');
+}
+
+async function startApp() {
+  show('loading',false); show('auth',false); show('app');
+  document.getElementById('topAv').textContent = getInitials(currentUser);
+  document.getElementById('topAv').style.background = `linear-gradient(135deg,${getColor(currentUser)},#60a5fa)`;
+  document.getElementById('topName').textContent = currentUser;
+
+  const meta = await Store.get('challenge_meta', true);
+  if (meta?.endDate) challengeEnd = new Date(meta.endDate);
+  else {
+    challengeEnd = new Date(); challengeEnd.setDate(challengeEnd.getDate()+120);
+    await Store.set('challenge_meta',{endDate:challengeEnd.toISOString()},true);
+  }
+
+  clearInterval(cdInt);
+  cdInt = setInterval(tickCD, 1000); tickCD();
+
+  await loadUserReminders();
+  startNotifWatcher();
+  updateNotifPermUI();
+  updateMyStudy();
+  updateMsgPreview();
+  document.getElementById('logD').value = todayKey();
+}
+
+// ─── AUTH ───
+function switchTab_auth(tab) {
+  document.querySelectorAll('.auth-tab').forEach((b,i)=>b.classList.toggle('active',(i===0&&tab==='login')||(i===1&&tab==='signup')));
+  show('loginForm',tab==='login'); show('signupForm',tab==='signup');
+  document.getElementById('authErr').style.display='none';
+}
+function authErr(msg){const el=document.getElementById('authErr');el.textContent=msg;el.style.display='block';}
+
+async function doLogin(){
+  const u=document.getElementById('li-u').value.trim().toLowerCase();
+  const p=document.getElementById('li-p').value;
+  if(!u||!p) return authErr('Fill all fields.');
+  const users=await Store.get('users',true)||{};
+  if(!users[u]) return authErr('Username not found.');
+  if(users[u].pw!==btoa(p)) return authErr('Wrong password.');
+  localStorage.setItem('st_user',u); currentUser=u; await startApp();
+}
+
+async function doSignup(){
+  const u=document.getElementById('su-u').value.trim().toLowerCase();
+  const p=document.getElementById('su-p').value;
+  const p2=document.getElementById('su-p2').value;
+  const g=document.getElementById('su-g').value.trim()||'StudyGroup';
+  if(!u||!p) return authErr('Fill all fields.');
+  if(u.length<3) return authErr('Username needs 3+ chars.');
+  if(p!==p2) return authErr('Passwords do not match.');
+  if(p.length<4) return authErr('Password needs 4+ chars.');
+  const users=await Store.get('users',true)||{};
+  if(users[u]) return authErr('Username taken.');
+  users[u]={pw:btoa(p),group:g,joinedAt:Date.now()};
+  await Store.set('users',users,true);
+  localStorage.setItem('st_user',u); currentUser=u;
+  toast('Welcome! 🎉'); await startApp();
+}
+
+function logout(){
+  clearInterval(timerInt); clearInterval(cdInt); clearInterval(notifInt);
+  timerOn=false; timerSec=0; currentUser=null;
+  localStorage.removeItem('st_user');
+  show('app',false); show('auth');
+}
+
+// ─── TABS ───
+function switchTab_app(tab){
+  ['my','dash','notif'].forEach(t=>{
+    document.getElementById('tb-'+t).classList.toggle('active',t===tab);
+    show('page-'+t, t===tab);
+  });
+  if(tab==='dash') loadDashboard();
+  if(tab==='notif') { updateNotifPermUI(); renderReminders(); }
+}
+
+// ─── COUNTDOWN ───
+function tickCD(){
+  if(!challengeEnd) return;
+  const diff=challengeEnd-new Date();
+  if(diff<=0){['cdD','cdH','cdM','cdS'].forEach(id=>document.getElementById(id).textContent='0');return;}
+  document.getElementById('cdD').textContent=Math.floor(diff/86400000);
+  document.getElementById('cdH').textContent=Math.floor((diff%86400000)/3600000);
+  document.getElementById('cdM').textContent=Math.floor((diff%3600000)/60000);
+  document.getElementById('cdS').textContent=Math.floor((diff%60000)/1000);
+}
+
+// ─── STUDY DATA ───
+async function getUserData(){return await Store.get('ud_'+currentUser,true)||{};}
+async function setUserData(d){await Store.set('ud_'+currentUser,d,true);}
+async function addMins(key,m){const d=await getUserData();d[key]=Math.min(600,(d[key]||0)+Math.round(m));await setUserData(d);}
+
+async function updateMyStudy(){
+  const d=await getUserData(), key=todayKey(), mins=d[key]||0;
+  const pct=Math.min(100,Math.round(mins/GOAL*100));
+  document.getElementById('barFill').style.width=pct+'%';
+  document.getElementById('barPct').textContent=pct+'% complete';
+  document.getElementById('todayDisp').textContent=`${Math.floor(mins/60)}h ${Math.round(mins%60)}m`;
+  let streak=0,goals=0,total=0;
+  for(const k in d){total+=d[k];if(d[k]>=GOAL)goals++;}
+  let c=new Date();
+  while(true){const k=`${c.getFullYear()}-${pad(c.getMonth()+1)}-${pad(c.getDate())}`;if((d[k]||0)>=GOAL){streak++;c.setDate(c.getDate()-1);}else break;}
+  document.getElementById('sStr').textContent=streak;
+  document.getElementById('sGoal').textContent=goals;
+  document.getElementById('sTot').textContent=Math.floor(total/60)+'h';
+  buildCal(d);
+}
+
+function buildCal(d){
+  const grid=document.getElementById('calGrid'); grid.innerHTML='';
+  const now=new Date(),yr=now.getFullYear(),mo=now.getMonth();
+  document.getElementById('calTitle').textContent=now.toLocaleDateString('en-NG',{month:'long',year:'numeric'});
+  const first=new Date(yr,mo,1).getDay(),days=new Date(yr,mo+1,0).getDate();
+  for(let i=0;i<first;i++){const el=document.createElement('div');el.className='cc e';grid.appendChild(el);}
+  for(let day=1;day<=days;day++){
+    const k=`${yr}-${pad(mo+1)}-${pad(day)}`,m=d[k]||0;
+    const el=document.createElement('div');el.textContent=day;
+    const dt=new Date(yr,mo,day),td=new Date(yr,mo,now.getDate());
+    if(dt>td)el.className='cc f';
+    else if(m>=GOAL)el.className='cc d';
+    else if(m>0)el.className='cc p';
+    else el.className='cc x';
+    if(k===todayKey())el.classList.add('t');
+    if(m>0)el.title=`${Math.floor(m/60)}h ${Math.round(m%60)}m`;
+    grid.appendChild(el);
+  }
+}
+
+// ─── TIMER ───
+function toggleTimer(){
+  const btn=document.getElementById('startBtn'),dig=document.getElementById('timerDig'),st=document.getElementById('timerSt');
+  if(timerOn){
+    clearInterval(timerInt);timerOn=false;
+    btn.textContent='▶  Resume Session';btn.classList.add('dim');
+    dig.classList.remove('on');st.textContent='Paused — tap Resume';
+  } else {
+    timerOn=true;btn.textContent='⏸  Pause Session';btn.classList.remove('dim');
+    dig.classList.add('on');st.textContent='Session running... 📖';
+    timerInt=setInterval(()=>{timerSec++;const h=Math.floor(timerSec/3600),m=Math.floor((timerSec%3600)/60),s=timerSec%60;dig.textContent=`${h}:${pad(m)}:${pad(s)}`;},1000);
+  }
+}
+function resetTimer(){
+  clearInterval(timerInt);timerOn=false;timerSec=0;
+  document.getElementById('timerDig').textContent='0:00:00';
+  document.getElementById('timerDig').classList.remove('on');
+  document.getElementById('startBtn').textContent='▶  Start Session';
+  document.getElementById('startBtn').classList.remove('dim');
+  document.getElementById('timerSt').textContent='Tap Start to begin your session';
+}
+async function saveSession(){
+  if(timerSec<60){toast('Keep going — at least 1 min!');return;}
+  await addMins(todayKey(),timerSec/60);resetTimer();await updateMyStudy();toast('✅ Session saved!');
+}
+async function quickAdd(m){await addMins(todayKey(),m);await updateMyStudy();toast(`+${m>=60?(m/60)+'hr':m+'m'} added!`);}
+async function manualLog(){
+  const d=document.getElementById('logD').value;
+  const h=parseInt(document.getElementById('logH').value)||0;
+  const m=parseInt(document.getElementById('logM').value)||0;
+  if(!d){toast('Pick a date');return;}const t=h*60+m;if(!t){toast('Enter some time!');return;}
+  await addMins(d,t);document.getElementById('logH').value='';document.getElementById('logM').value='';
+  await updateMyStudy();toast(`✅ ${h}h ${m}m logged!`);
+}
+
+// ─── GROUP DASHBOARD ───
+async function loadDashboard(){
+  const list=document.getElementById('dashList');
+  list.innerHTML='<div style="text-align:center;padding:20px;color:var(--muted);font-size:13px">Loading...</div>';
+  const users=await Store.get('users',true)||{};
+  const myGroup=users[currentUser]?.group||'StudyGroup';
+  document.getElementById('groupLabel').textContent='Group: '+myGroup;
+  const members=[];
+  for(const uname of Object.keys(users)){
+    if(users[uname].group!==myGroup)continue;
+    const d=await Store.get('ud_'+uname,true)||{};
+    const today=d[todayKey()]||0;
+    let streak=0,total=0,goals=0;
+    for(const k in d){total+=d[k];if(d[k]>=GOAL)goals++;}
+    let c=new Date();
+    while(true){const k=`${c.getFullYear()}-${pad(c.getMonth()+1)}-${pad(c.getDate())}`;if((d[k]||0)>=GOAL){streak++;c.setDate(c.getDate()-1);}else break;}
+    members.push({name:uname,today,streak,total,goals,isMe:uname===currentUser});
+  }
+  members.sort((a,b)=>b.today!==a.today?b.today-a.today:b.streak-a.streak);
+  list.innerHTML='';
+  if(!members.length){list.innerHTML='<div style="text-align:center;padding:30px;color:var(--muted)">No members yet</div>';return;}
+  members.forEach((m,i)=>{
+    const pct=Math.min(100,Math.round(m.today/GOAL*100));
+    const rankClass=i===0?'r1':i===1?'r2':i===2?'r3':'';
+    const rankIcon=i===0?'🥇':i===1?'🥈':i===2?'🥉':i+1;
+    const card=document.createElement('div');card.className='member-card';
+    if(m.isMe)card.style.borderColor='var(--b2)';
+    card.innerHTML=`<div class="rank ${rankClass}">${rankIcon}</div>
+      <div class="m-av" style="background:linear-gradient(135deg,${getColor(m.name)},#60a5fa)">${getInitials(m.name)}</div>
+      <div class="m-info">
+        <div class="m-name">${m.name}${m.isMe?' <span style="font-size:10px;color:var(--b3)">(you)</span>':''}</div>
+        <div class="m-meta">🔥 ${m.streak}d · ✅ ${m.goals} goals · 📚 ${Math.floor(m.total/60)}h</div>
+        <div class="m-bar"><div class="m-bar-f" style="width:${pct}%"></div></div>
+      </div>
+      <div class="m-right"><div class="m-today">${Math.floor(m.today/60)}h${Math.round(m.today%60)>0?' '+Math.round(m.today%60)+'m':''}</div><div class="m-tl">today</div></div>`;
+    list.appendChild(card);
+  });
+}
+
+// ─── NOTIFICATIONS ───
+function updateNotifPermUI(){
+  const perm = 'Notification' in window ? Notification.permission : 'unsupported';
+  const statusEl = document.getElementById('notifStatus');
+  const dotEl = document.getElementById('notifDot');
+  const txtEl = document.getElementById('notifStatusTxt');
+  const btnEl = document.getElementById('permBtn');
+  if(perm==='granted'){
+    statusEl.className='notif-status granted';
+    dotEl.className='notif-dot on';
+    txtEl.textContent='Notifications enabled ✓ Reminders are active';
+    btnEl.textContent='✅ Notifications Enabled';
+    btnEl.style.opacity='.5';btnEl.disabled=true;
+  } else if(perm==='denied'){
+    statusEl.className='notif-status denied';
+    dotEl.className='notif-dot off';
+    txtEl.textContent='Notifications blocked — enable in browser settings';
+    btnEl.textContent='🚫 Blocked — Check Browser Settings';
+    btnEl.style.opacity='.7';btnEl.disabled=true;
+  } else if(perm==='unsupported'){
+    statusEl.className='notif-status denied';
+    dotEl.className='notif-dot off';
+    txtEl.textContent='Notifications not supported in this browser';
+    btnEl.style.display='none';
+  } else {
+    statusEl.className='notif-status default';
+    dotEl.className='notif-dot pending';
+    txtEl.textContent='Tap below to enable push notifications';
+    btnEl.textContent='🔔 Enable Notifications';
+    btnEl.style.opacity='1';btnEl.disabled=false;
+  }
+}
+
+async function requestPermission(){
+  if(!('Notification' in window)){toast('Notifications not supported here');return;}
+  const perm = await Notification.requestPermission();
+  updateNotifPermUI();
+  if(perm==='granted'){toast('🔔 Notifications enabled!');startNotifWatcher();}
+  else if(perm==='denied') toast('Blocked — enable in browser settings');
+}
+
+async function loadUserReminders(){
+  const saved = await Store.get('reminders_'+currentUser, false);
+  userReminders = saved || [];
+  const tone = await Store.get('msgtone_'+currentUser, false);
+  msgTone = tone || 'motivational';
+  if(document.getElementById('msgTone')) document.getElementById('msgTone').value = msgTone;
+}
+
+async function saveReminders(){
+  await Store.set('reminders_'+currentUser, userReminders, false);
+}
+
+function renderReminders(){
+  const list = document.getElementById('reminderList');
+  if(!userReminders.length){
+    list.innerHTML='<div style="text-align:center;padding:14px;color:var(--muted);font-size:13px">No reminders yet — add one below</div>';
+    return;
+  }
+  list.innerHTML='';
+  userReminders.forEach((r,i)=>{
+    // Format time to 12hr
+    const [hh,mm]=r.time.split(':');
+    const h12=((+hh)%12)||12, ampm=(+hh)<12?'AM':'PM';
+    const item=document.createElement('div');item.className='reminder-item';
+    item.innerHTML=`
+      <div>
+        <div class="reminder-time">${h12}:${mm} <span style="font-size:14px">${ampm}</span></div>
+        <div class="reminder-label">${r.label||'Study Reminder'}</div>
+      </div>
+      <div style="display:flex;align-items:center;gap:10px">
+        <label class="reminder-toggle">
+          <input type="checkbox" ${r.enabled?'checked':''} onchange="toggleReminder(${i},this.checked)">
+          <span class="rtoggle"></span>
+        </label>
+        <button class="reminder-del" onclick="deleteReminder(${i})">✕</button>
+      </div>`;
+    list.appendChild(item);
+  });
+}
+
+async function addReminder(){
+  const time = document.getElementById('newReminderTime').value;
+  const label = document.getElementById('newReminderLabel').value.trim() || 'Study Reminder';
+  if(!time){toast('Pick a time');return;}
+  userReminders.push({id:Date.now(), time, label, enabled:true});
+  userReminders.sort((a,b)=>a.time.localeCompare(b.time));
+  await saveReminders();
+  renderReminders();
+  document.getElementById('newReminderTime').value='09:00';
+  document.getElementById('newReminderLabel').value='';
+  toast('✅ Reminder added!');
+}
+
+async function deleteReminder(i){
+  userReminders.splice(i,1);
+  await saveReminders(); renderReminders(); toast('Reminder removed');
+}
+
+async function toggleReminder(i,val){
+  userReminders[i].enabled=val;
+  await saveReminders();
+  toast(val?'Reminder on 🔔':'Reminder off 🔕');
+}
+
+async function saveMsgTone(){
+  msgTone=document.getElementById('msgTone').value;
+  await Store.set('msgtone_'+currentUser,msgTone,false);
+  updateMsgPreview();
+}
+
+function updateMsgPreview(){
+  const msgs=MESSAGES[msgTone]||MESSAGES.motivational;
+  document.getElementById('msgPreview').textContent='"'+msgs[0]+'"';
+}
+
+// ─── NOTIFICATION WATCHER ───
+let lastFiredMinute = '';
+function startNotifWatcher(){
+  clearInterval(notifInt);
+  notifInt = setInterval(checkReminders, 30000); // check every 30s
+}
+
+function checkReminders(){
+  if(!currentUser||!userReminders.length) return;
+  if(!('Notification' in window)||Notification.permission!=='granted') return;
+  const now=new Date();
+  const currentTime=`${pad(now.getHours())}:${pad(now.getMinutes())}`;
+  if(currentTime===lastFiredMinute) return; // already fired this minute
+  userReminders.forEach(r=>{
+    if(r.enabled && r.time===currentTime){
+      fireNotification(r.label);
+      lastFiredMinute=currentTime;
+    }
+  });
+}
+
+function fireNotification(label){
+  const msgs=MESSAGES[msgTone]||MESSAGES.motivational;
+  const msg=msgs[Math.floor(Math.random()*msgs.length)];
+  try {
+    const n=new Notification(`📚 ${label}`,{
+      body: msg,
+      icon: 'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><circle cx="50" cy="50" r="50" fill="%231d4ed8"/><text y=".9em" font-size="70" x="15">📚</text></svg>',
+      badge: 'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><circle cx="50" cy="50" r="50" fill="%231d4ed8"/></svg>',
+      requireInteraction: false,
+      silent: false
+    });
+    n.onclick=()=>{ window.focus(); n.close(); };
+  } catch(e) { console.log('Notif error',e); }
+}
+
+// ─── TOAST ───
+function toast(msg){
+  const el=document.getElementById('toast');el.textContent=msg;
+  el.classList.add('show');setTimeout(()=>el.classList.remove('show'),2500);
+}
+
+// ─── START ───
+init();
+</script>
+</body>
+</html>
